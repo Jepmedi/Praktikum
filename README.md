@@ -22,21 +22,81 @@ Das Lab läuft auf dem Linux-Server der THM, Zugriff über VS Code Remote-SSH.
 
 ## Die Graphen im Dashboard
 
+Alle Screenshots stammen vom 11.12.2026 zwischen 12:50 und 12:55 Uhr (Zeitraum „Last 5 minutes“, Auto-Refresh 5 s).
+
 ### Last und Ressourcen
 
-| Graph | PromQL-Abfrage | Was er zeigt |
-|---|---|---|
-| **Requests/s** | `rate(ClickHouseProfileEvents_Query[1m])` | Anzahl der Anfragen pro Sekunde (Durchsatz). Steigt, wenn das Intervall des Lastgenerators kleiner wird. Ein `INSERT` mit 1000 Zeilen zählt als **eine** Anfrage. |
-| **CPU in %** | `rate(container_cpu_usage_seconds_total{name="mon-lab-clickhouse-clickhouse-1"}[1m]) * 100` | CPU-Auslastung des ClickHouse-Containers. 100 % entsprechen **einem** voll ausgelasteten Kern. Steigt vor allem bei vielen Zeilen pro Anfrage. |
-| **RAM** | `container_memory_working_set_bytes{name="mon-lab-clickhouse-clickhouse-1"}` | Arbeitsspeicher des ClickHouse-Containers. |
+#### Requests/s
+`rate(ClickHouseProfileEvents_Query[1m])`
+
+Anzahl der Anfragen pro Sekunde (Durchsatz). Ein `INSERT` mit 1000 Zeilen zählt als **eine** Anfrage. Der Wert steigt, wenn das Intervall des Lastgenerators kleiner wird.
+
+![Requests pro Sekunde](screenshots/requests-per-second.png)
+
+*Bis 12:54:45 kommen keine Anfragen an (0 req/s). Danach steigt der Durchsatz für etwa 45 Sekunden auf rund 0,45 Anfragen pro Sekunde und fällt anschließend wieder auf 0.*
+
+#### CPU in %
+`rate(container_cpu_usage_seconds_total{name="mon-lab-clickhouse-clickhouse-1"}[1m]) * 100`
+
+CPU-Auslastung des ClickHouse-Containers. 100 % entsprechen **einem** voll ausgelasteten Kern (der Server hat 34 Kerne). Steigt vor allem bei vielen Zeilen pro Anfrage.
+
+![CPU in Prozent](screenshots/cpu.png)
+
+*Die Auslastung schwankt zwischen 25 und 31 %, also etwa ein Viertel eines Kerns. Auch ohne Anfragen arbeitet ClickHouse im Hintergrund (Zusammenführen von Datenteilen, Schreiben der System-Logs).*
+
+#### RAM
+`container_memory_working_set_bytes{name="mon-lab-clickhouse-clickhouse-1"}`
+
+Arbeitsspeicher des ClickHouse-Containers.
+
+![RAM-Verbrauch](screenshots/ram.png)
+
+*Der Verbrauch liegt zwischen 1,38 und 1,50 GiB und steigt leicht an. Der Wert enthält auch Speicher, den ClickHouse in Reserve hält, und den Datei-Cache von Linux (siehe Beobachtungen).*
 
 ### SLA-Metriken
 
-| Graph | PromQL-Abfrage | Was er zeigt |
-|---|---|---|
-| **Verfügbarkeit in %** | `avg_over_time(up{job="clickhouse"}[$__range]) * 100` | Anteil der Zeit im gewählten Zeitraum, in der ClickHouse erreichbar war. Ziel: ≥ 99,9 %. |
-| **Fehlerrate in %** | `sum(rate(ClickHouseProfileEvents_FailedQuery[5m])) / sum(rate(ClickHouseProfileEvents_Query[5m])) * 100` | Anteil der fehlgeschlagenen Anfragen. Im Video bei **0 %**, weil der Lastgenerator nur gültige Anfragen sendet. |
-| **Latenz (ms)** | `rate(ClickHouseProfileEvents_SelectQueryTimeMicroseconds[5m]) / rate(ClickHouseProfileEvents_SelectQuery[5m]) / 1000` (und dasselbe mit `Insert…`) | Durchschnittliche Dauer einer `SELECT`- bzw. `INSERT`-Anfrage. |
+#### Status (UP / DOWN)
+`up{job="clickhouse"}`
+
+Zeigt, ob Prometheus ClickHouse erreichen kann: `1` wird als **UP** (grün) angezeigt, `0` als **DOWN** (rot).
+
+![Status](screenshots/status.png)
+
+#### Verfügbarkeit in %
+`avg_over_time(up{job="clickhouse"}[$__range]) * 100`
+
+Anteil der Zeit im gewählten Zeitraum, in der ClickHouse erreichbar war. Ziel: ≥ 99,9 %.
+
+![Verfügbarkeit](screenshots/verfuegbarkeit.png)
+
+*100,000 %: ClickHouse war im gesamten Zeitraum erreichbar.*
+
+#### Fehlerrate in %
+`sum(rate(ClickHouseProfileEvents_FailedQuery[5m])) / sum(rate(ClickHouseProfileEvents_Query[5m])) * 100`
+
+Anteil der fehlgeschlagenen Anfragen in den letzten 5 Minuten.
+
+![Fehlerrate](screenshots/fehlerrate.png)
+
+*100 % während eines **absichtlichen Fehlertests**: Es wurden 20 ungültige Anfragen gesendet (`SELECT * FROM table_inexistante`, eine Tabelle, die nicht existiert). Alle Anfragen im Zeitfenster sind fehlgeschlagen, das Panel erkennt die Fehler also korrekt. Im Normalbetrieb mit dem Lastgenerator liegt die Fehlerrate bei 0 %.*
+
+#### Latenz (ms)
+`rate(ClickHouseProfileEvents_SelectQueryTimeMicroseconds[5m]) / rate(ClickHouseProfileEvents_SelectQuery[5m]) / 1000` (und dasselbe mit `Insert…`)
+
+Durchschnittliche Dauer einer `SELECT`- bzw. `INSERT`-Anfrage.
+
+![Latenz](screenshots/latenz.png)
+
+*Im Zeitraum des Screenshots gibt es keine Werte: Es liefen keine erfolgreichen `SELECT`- oder `INSERT`-Anfragen, aus denen eine Durchschnittsdauer berechnet werden kann.*
+
+#### Uptime
+`ClickHouseAsyncMetrics_Uptime`
+
+Zeit seit dem letzten Start von ClickHouse.
+
+![Uptime](screenshots/uptime.png)
+
+*1,24 Stunden seit dem letzten Neustart; die Kurve steigt gleichmäßig an.*
 
 ## Beobachtungen
 
