@@ -1,0 +1,17 @@
+groups:
+  - name: clickhouse
+    rules:
+      - alert: ClickHouseDown
+        expr: up{job="clickhouse"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ClickHouse metrics endpoint is unreachable"
+      - alert: ClickHouseFailedQueries
+        expr: rate(ClickHouseProfileEvents_FailedQuery{job="clickhouse"}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "ClickHouse query failure rate is elevated"

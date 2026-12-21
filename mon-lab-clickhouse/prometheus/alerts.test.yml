@@ -1,0 +1,48 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 15s
+tests:
+  - name: ClickHouse outage fires after one minute and clears after recovery
+    interval: 15s
+    input_series:
+      - series: 'up{job="clickhouse",instance="clickhouse:9363"}'
+        values: '1 0 0 0 0 0 1 1'
+      - series: 'up{job="cadvisor",instance="cadvisor:8080"}'
+        values: '0x7'
+    alert_rule_test:
+      - eval_time: 0s
+        alertname: ClickHouseDown
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: ClickHouseDown
+        exp_alerts: []
+      - eval_time: 1m15s
+        alertname: ClickHouseDown
+        exp_alerts:
+          - exp_labels:
+              instance: clickhouse:9363
+              job: clickhouse
+              severity: critical
+            exp_annotations:
+              summary: "ClickHouse metrics endpoint is unreachable"
+      - eval_time: 1m30s
+        alertname: ClickHouseDown
+        exp_alerts: []
+  - name: Sustained failed queries cross the threshold
+    interval: 15s
+    input_series:
+      - series: 'ClickHouseProfileEvents_FailedQuery{job="clickhouse",instance="clickhouse:9363"}'
+        values: '0+3x25'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ClickHouseFailedQueries
+        exp_alerts: []
+      - eval_time: 5m15s
+        alertname: ClickHouseFailedQueries
+        exp_alerts:
+          - exp_labels:
+              instance: clickhouse:9363
+              job: clickhouse
+              severity: warning
+            exp_annotations:
+              summary: "ClickHouse query failure rate is elevated"

@@ -13,6 +13,7 @@ services:
     network_mode: host
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
 
   cadvisor:
     image: ghcr.io/google/cadvisor:0.55.1
