@@ -65,6 +65,30 @@ Jeder Akteur ist ein **eigenes Docker-Compose-Projekt** (eigener Ordner, eigene 
 - Suche: „Stadtteil“ findet alle drei Datenprodukte (gemeinsamer Schlüssel), „Fahrrad“ nur `verkehrszaehlung`
 - Der Profiler zeigt die wachsende Zeilenzahl über die Zeit (Aktualisierung sichtbar)
 
+### Screenshots aus OpenMetadata
+
+**Datenbank-Dienst der Domäne Verkehr:** Domäne `Verkehr`, Owner `Team Verkehr`, gefundene Assets (1 Datenbank, 1 Schema, 1 Tabelle, 7 Spalten) und Abdeckung der Metadaten.
+
+![Dienst Verkehr](screenshots/01-dienst-verkehr.png)
+
+**Datenprodukt `stromverbrauch` der Stadtwerke:** Tabellen- und Spaltenbeschreibungen kommen direkt aus der Datenbank (`COMMENT ON`), Pipeline „Sain“ (zuletzt vor 9 Minuten gelaufen), zugeordnetes Datenprodukt `Stromverbrauch` und Klassifikation `Oeffentlich`.
+
+![Tabelle stromverbrauch](screenshots/02-tabelle-stromverbrauch.png)
+
+**Datenprodukt `verkehrszaehlung`:** 7 dokumentierte Spalten; Schlüsselsymbol = Primärschlüssel `(messzeitpunkt, zaehlstelle_id)`.
+
+![Tabelle verkehrszaehlung](screenshots/03-tabelle-verkehrszaehlung.png)
+
+**Spaltenprofil `durchschnitt_kmh`:** Der Profiler berechnet Kennzahlen pro Spalte. Die **Nullität von 7 %** ist gewollt: Wenn in einer Minute kein Kfz gezählt wird, bleibt die Geschwindigkeit leer statt 0 (eine 0 würde Stau bedeuten). Der Katalog macht diese Qualitätseigenschaft sichtbar.
+
+![Spaltenprofil durchschnitt_kmh](screenshots/04-spaltenprofil-durchschnitt-kmh.png)
+
+**Domänenfilter:** Oben rechts ist die Domäne `Verkehr` gewählt. Das Schema der Stadtwerke zeigt deshalb „0 Tableaux“: Die Tabelle ist nicht weg, sondern gehört zur Domäne `Stadtwerke` und wird ausgeblendet. So sieht ein Team nur die Datenprodukte seiner eigenen Domäne.
+
+![Domänenfilter](screenshots/05-domaenenfilter.png)
+
+> Hinweis: Die Kennzahlen pro Spalte liest die Oberfläche aus dem Suchindex. OpenMetadata baut ihn standardmäßig nur einmal pro Woche neu auf (Anwendung *Search Indexing*, sonntags 00:30); nach dem ersten Profiler-Lauf muss er einmal neu aufgebaut werden (Einstellungen → Anwendungen → Search Indexing → Ausführen).
+
 ## Betrieb auf dem THM-Server
 
 **Starten** (jeweils im Ordner; die Akteure zuerst, dann der Katalog):
