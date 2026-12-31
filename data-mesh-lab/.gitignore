@@ -1,0 +1,5 @@
+# Passwoerter bleiben auf dem Server
+.env
+# Daten der OpenMetadata-Datenbank
+docker-volume/
+__pycache__/

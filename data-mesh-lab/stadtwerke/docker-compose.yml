@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:16
+    network_mode: host
+    command: ["postgres", "-p", "5433"]
+    environment:
+      POSTGRES_DB: stadtwerke
+      POSTGRES_USER: stadtwerke_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      READER_PASSWORD: ${READER_PASSWORD}
+      PRODUCER_PASSWORD: ${PRODUCER_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-p", "5433", "-U", "stadtwerke_admin", "-d", "stadtwerke"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  producer:
+    build:
+      context: .
+      network: host
+    network_mode: host
+    environment:
+      DB_HOST: localhost
+      DB_PORT: 5433
+      DB_NAME: stadtwerke
+      DB_USER: stadtwerke_producer
+      DB_PASSWORD: ${PRODUCER_PASSWORD}
+      INTERVAL_SECONDS: 60
+      BACKFILL_HOURS: 24
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
